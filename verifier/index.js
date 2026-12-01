@@ -1,5 +1,5 @@
 /**
- * @eformogi/verify-offline
+ * eformogi-verify-offline
  *
  * The programmatic face of the reference verifier for The Record
  * (protocol draft 0.1). verify-offline.js is the command line and the
@@ -10,7 +10,7 @@
  * Copyright 2026 Eformogi, Inc. Licensed under the Apache License,
  * Version 2.0. See the LICENSE file next to this one.
  *
- *   const { verifyProof } = require('@eformogi/verify-offline');
+ *   const { verifyProof } = require('eformogi-verify-offline');
  *   const result = verifyProof(proofJson, { sha256: hashOfTheArtifactYouHold });
  *   // { verified, pending, steps: [{ ok, name, detail? }], notes: [string] }
  *
