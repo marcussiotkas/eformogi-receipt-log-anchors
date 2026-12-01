@@ -34,6 +34,17 @@
  *     proof carries one. Exit 0 iff every step passes. `--proof <file>`
  *     forces this mode.
  *
+ *     OpenTimestamps (the second anchor): when the proof carries `anchor_ots`
+ *     (a base64 .ots file; an export includes it when the head was stamped),
+ *     or you pass `--ots sth/<size>.ots`, the verifier checks that the proof
+ *     is over this exact tree head and prints what it attests. Pass
+ *     `--bitcoin-header <height>:<80-byte header hex>` to check, with the
+ *     network off, that the proof's commitment is that block's Merkle root.
+ *     What still needs a network: fetching the header, and knowing it is on
+ *     the best chain. A pending proof (no block yet) is a note, not a
+ *     failure; the upgraded .ots is in the anchor repository after a day.
+ *     The `ots` command line tool reads the same file: `ots info sth/N.ots`.
+ *
  *   node verify-offline.js <statement.json>
  *   node verify-offline.js <proof.json> --statement <statement.json>
  *     A statement a signer wrote and signed with their own key (chapter
@@ -406,6 +417,92 @@ function statementSteps(file, s, note) {
   return sha;
 }
 
+// ─── OpenTimestamps proof (chapter 05, section 5.6; added Nov 30 2026) ──
+// The second, independent anchor: a `.ots` file proves the SHA-256 of a
+// signed tree head existed no later than a Bitcoin block. This reads the
+// file with no network. It checks the proof is over THIS head's digest and
+// lists its attestations. With a block header you fetched yourself it also
+// checks the proof's commitment is that block's Merkle root. It cannot show
+// that the header is on the best chain; that needs a node or explorer you
+// trust, and the proof says "no later than", never "at".
+const OTS_MAGIC = Buffer.concat([Buffer.from([0]), Buffer.from('OpenTimestamps'), Buffer.from([0, 0]), Buffer.from('Proof'),
+  Buffer.from([0, 0xbf, 0x89, 0xe2, 0xe8, 0x84, 0xe8, 0x92, 0x94])]);
+const OTS_ATT_PENDING = '83dfe30d2ef90c8e';
+const OTS_ATT_BITCOIN = '0588960d73d71901';
+const OTS_UNARY = {
+  0x02: (b) => crypto.createHash('sha1').update(b).digest(),
+  0x03: (b) => crypto.createHash('ripemd160').update(b).digest(),
+  0x08: (b) => crypto.createHash('sha256').update(b).digest(),
+  0xf2: (b) => Buffer.from(b).reverse(),
+  0xf3: (b) => Buffer.from(b.toString('hex'), 'latin1'),
+};
+
+// The digest a head is stamped under: SHA-256 of the exact bytes the head's
+// Ed25519 signature covers.
+function sthOtsDigestHex(sth) {
+  const body = {};
+  for (const k of STH_SIGNED_FIELDS) if (k in sth) body[k] = sth[k];
+  return crypto.createHash('sha256').update('eformogi-sth-v1:' + canonicalize(body), 'utf8').digest('hex');
+}
+
+function verifyOtsProof(proofBytes, digestHex, bitcoinHeaders = {}) {
+  const bad = (error) => ({ ok: false, status: 'invalid', digestMatches: false, attestations: [], error });
+  try {
+    const buf = Buffer.isBuffer(proofBytes) ? proofBytes : Buffer.from(proofBytes);
+    if (buf.length > 1048576 || buf.length < OTS_MAGIC.length + 3 || !buf.subarray(0, OTS_MAGIC.length).equals(OTS_MAGIC)) return bad('not an OpenTimestamps proof');
+    let pos = OTS_MAGIC.length;
+    const byte = () => { if (pos >= buf.length) throw new Error('proof ends early'); return buf[pos++]; };
+    const take = (n) => { if (n < 0 || pos + n > buf.length) throw new Error('proof ends early'); const o = buf.subarray(pos, pos + n); pos += n; return o; };
+    const varuint = () => { let v = 0, sh = 0; for (;;) { const b = byte(); v += (b & 0x7f) * 2 ** sh; if (!(b & 0x80)) return v; sh += 7; if (sh > 49) throw new Error('varuint too long'); } };
+    if (varuint() !== 1) return bad('unsupported proof version');
+    if (byte() !== 0x08) return bad('proof is not over a SHA-256 digest');
+    const digest = Buffer.from(take(32));
+    if (digest.toString('hex') !== String(digestHex).toLowerCase()) return { ...bad('the proof is over a different digest than this head'), digestMatches: false };
+    const attestations = [];
+    const items = (msg, depth) => {
+      if (depth > 256) throw new Error('proof is nested too deeply');
+      for (;;) {
+        let tag = byte();
+        const more = tag === 0xff;
+        if (more) tag = byte();
+        if (tag === 0x00) {
+          const t = take(8).toString('hex');
+          const payload = take(varuint());
+          if (t === OTS_ATT_PENDING) {
+            let p = 0, n = 0, sh = 0; for (;;) { const b = payload[p++]; n += (b & 0x7f) * 2 ** sh; if (!(b & 0x80)) break; sh += 7; }
+            attestations.push({ type: 'pending', uri: payload.subarray(p, p + n).toString('utf8') });
+          } else if (t === OTS_ATT_BITCOIN) {
+            let p = 0, h = 0, sh = 0; for (;;) { const b = payload[p++]; h += (b & 0x7f) * 2 ** sh; if (!(b & 0x80)) break; sh += 7; }
+            attestations.push({ type: 'bitcoin', height: h, merkleRoot: msg.toString('hex') });
+          } else attestations.push({ type: 'unknown', tag: t });
+        } else if (tag === 0xf0 || tag === 0xf1) {
+          const arg = Buffer.from(take(varuint()));
+          items(tag === 0xf0 ? Buffer.concat([msg, arg]) : Buffer.concat([arg, msg]), depth + 1);
+        } else if (OTS_UNARY[tag]) {
+          items(OTS_UNARY[tag](msg), depth + 1);
+        } else throw new Error(`unknown operation 0x${tag.toString(16)}`);
+        if (!more) return;
+      }
+    };
+    items(digest, 0);
+    if (pos !== buf.length) return bad('trailing bytes after the proof');
+    if (!attestations.length) return bad('the proof carries no attestation');
+    let ok = true;
+    for (const a of attestations) {
+      if (a.type !== 'bitcoin') continue;
+      const hex = bitcoinHeaders[a.height];
+      a.headerChecked = hex !== undefined;
+      if (hex === undefined) continue;
+      const header = Buffer.from(String(hex), 'hex');
+      a.headerMatches = header.length === 80 && header.subarray(36, 68).equals(Buffer.from(a.merkleRoot, 'hex'));
+      if (!a.headerMatches) ok = false;
+    }
+    const btc = attestations.filter((a) => a.type === 'bitcoin');
+    return { ok, status: btc.length ? 'bitcoin' : 'pending', digestMatches: true, attestations,
+      bitcoinHeight: btc.length ? Math.min(...btc.map((a) => a.height)) : null };
+  } catch (e) { return bad(e.message); }
+}
+
 // ─── The four-step proof algorithm (chapter 06) ────────────────────
 //
 // verifyProofSteps is the algorithm; it collects every step and note and
@@ -490,6 +587,25 @@ function verifyProofSteps(proof, jwk = ORG_PUBLIC_JWK, artifactSha256, hooks = {
     rootHex: String((proof.sth && proof.sth.root_hash) || ''),
   }) === true, `inclusion proof verifies (leaf ${proof.leaf_index} of ${proof.sth && proof.sth.tree_size})`);
   s(verifySth(proof.sth, jwk) === true, `STH Ed25519 signature verifies (${(proof.sth && proof.sth.key_id) || 'no key_id'})`);
+
+  // The second anchor (OpenTimestamps), when the head carries one. A proof
+  // over a different head fails; a pending proof is a note, not a failure:
+  // the Bitcoin attestation arrives some hours after the head is signed.
+  const otsB64 = hooks.ots !== undefined ? hooks.ots : proof.anchor_ots;
+  if (otsB64) {
+    const sthOk = proof.sth && typeof proof.sth === 'object';
+    const r = sthOk ? verifyOtsProof(Buffer.isBuffer(otsB64) ? otsB64 : Buffer.from(String(otsB64), 'base64'), sthOtsDigestHex(proof.sth), hooks.bitcoinHeaders || {})
+      : { ok: false, error: 'no tree head to check the proof against' };
+    s(r.ok === true, 'OpenTimestamps proof is over this tree head', r.ok ? undefined : r.error || 'a block header did not match');
+    if (r.ok && r.status === 'pending') {
+      note('· note: the OpenTimestamps proof is still pending: the calendars have not yet committed it to a Bitcoin block. Check again after a day with the upgraded .ots file from the anchor repository.');
+    } else if (r.ok) {
+      const a = r.attestations.find((x) => x.type === 'bitcoin');
+      note(a.headerChecked
+        ? `· note: this exact head existed no later than Bitcoin block ${r.bitcoinHeight}; the proof's commitment matches that block header's Merkle root. That the header is on the best chain is for your own node or an explorer you trust.`
+        : `· note: the proof names Bitcoin block ${r.bitcoinHeight}. To check it with the network off, pass that block's 80-byte header: --bitcoin-header ${r.bitcoinHeight}:<hex>. Without it the block is named, not checked.`);
+    }
+  }
 
   // Family signature over the SAME leaf bytes the log anchored. Present
   // on the proof only for receipts the family signed; absence is not a
@@ -736,6 +852,13 @@ function parseArgs(argv) {
     else if (argv[i] === '--jwk') args.jwk = argv[++i];
     else if (argv[i] === '--sha256') args.sha256 = argv[++i];
     else if (argv[i] === '--statement') args.statement = argv[++i];
+    else if (argv[i] === '--ots') args.ots = argv[++i];
+    else if (argv[i] === '--checkpoint') args.checkpoint = argv[++i];
+    else if (argv[i] === '--bitcoin-header') {
+      const [h, hex] = String(argv[++i] || '').split(':');
+      (args.headers = args.headers || {})[Number(h)] = hex;
+    }
+    else if (argv[i] === '--help' || argv[i] === '-h') continue;
     else if (argv[i].startsWith('--')) { console.error(`unknown argument: ${argv[i]}`); args.bad = true; }
     else args.positional.push(argv[i]);
   }
@@ -791,15 +914,43 @@ function runStatement(file) {
   return result.verified;
 }
 
+// --checkpoint <file>: the C2SP checkpoint published beside the head (signed
+// note, c2sp.org/signed-note). Its Ed25519 signature must verify under the
+// same public key, with the signed-note key ID, and its root must equal the
+// signed head's root. Witness cosignatures are not read here.
+const CHECKPOINT_ORIGIN = 'eformogi.com/log/v1';
+function checkCheckpoint(file, proof, jwk) {
+  const say = (ok, text) => { console.log(`${ok ? '✓' : '✗'} checkpoint: ${text}`); return ok; };
+  const note = fs.readFileSync(file, 'utf8');
+  const at = note.lastIndexOf('\n\n');
+  if (at < 0) return say(false, 'not a signed note');
+  const text = note.slice(0, at + 1);
+  const [origin, size, root] = text.split('\n');
+  const pub = Buffer.from(jwk.x, 'base64url');
+  const keyId = crypto.createHash('sha256').update(Buffer.concat([Buffer.from(CHECKPOINT_ORIGIN + '\n'), Buffer.from([1]), pub])).digest().subarray(0, 4);
+  const line = note.slice(at + 2).split('\n').find((l) => l.startsWith('\u2014 ' + CHECKPOINT_ORIGIN + ' '));
+  if (origin !== CHECKPOINT_ORIGIN || !line) return say(false, 'no signature line for ' + CHECKPOINT_ORIGIN);
+  const raw = Buffer.from(line.split(' ')[2] || '', 'base64');
+  if (raw.length !== 68 || !raw.subarray(0, 4).equals(keyId)) return say(false, 'the signature line does not name this key');
+  const key = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: jwk.x }, format: 'jwk' });
+  if (!crypto.verify(null, Buffer.from(text), key, raw.subarray(4))) return say(false, 'the signature does not verify under the public key');
+  const head = proof && proof.sth;
+  const same = !!head && Buffer.from(root || '', 'base64').toString('hex') === String(head.root_hash).toLowerCase() && String(head.tree_size) === size;
+  return say(same, same ? `signed under the log key; size ${size} and root equal the signed head` : 'its size or root differs from the signed head');
+}
+
 function runProof(proof, args) {
   const jwk = args.jwk ? readPublicJwk(args.jwk, proof && proof.sth && proof.sth.key_id) : ORG_PUBLIC_JWK;
   const result = verifyProofSteps(proof, jwk, args.sha256, {
     onStep: step,
     onNote: (text) => console.log(text),
     ...(args.statement ? { statement: readJson(args.statement, 'statement file') } : {}),
+    ...(args.ots ? { ots: fs.readFileSync(args.ots) } : {}),
+    ...(args.headers ? { bitcoinHeaders: args.headers } : {}),
   });
   // The last line names the receipt the LOGGED LEAF is about, never the
   // file's own label (which the label check above may just have refused).
+  if (args.checkpoint) result.verified = checkCheckpoint(args.checkpoint, proof, jwk) && result.verified;
   console.log(result.verified
     ? `\nVERIFIED: ${result.receipt_id || 'receipt'} is in the signed receipt log (tree_size ${proof.sth && proof.sth.tree_size}); check the head against the anchor repository yourself.`
     : '\nFAILED: this proof does not verify. Do not trust the receipt on the basis of this file.');
@@ -808,12 +959,19 @@ function runProof(proof, args) {
 
 if (require.main === module) {
   const args = parseArgs(process.argv.slice(2));
+  if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+    console.log('usage: node verify-offline.js <proof.json> [--jwk <pub.jwk or did.json>] [--sha256 <hash>] [--ots <sth.ots>] [--checkpoint <checkpoint file>] [--bitcoin-header <height>:<80-byte header hex>]');
+    console.log('       node verify-offline.js <vector.json | statement.json>');
+    console.log('exit codes: 0 verified, 1 a step failed or the proof is pending, 2 bad usage or unreadable file');
+    process.exit(0);
+  }
   if (args.bad || (!args.proof && args.positional.length !== 1)) {
     console.error('usage: node verify-offline.js <proof.json>   (a proof downloaded from a /verify page)');
     console.error('       node verify-offline.js <vector.json>  (a conformance vector)');
     console.error('       node verify-offline.js <statement.json>  (a statement a signer wrote and signed)');
     console.error('       optional: --jwk <pub.jwk or did.json> --sha256 <hash of the artifact you hold>');
     console.error('       optional: --statement <statement.json> with a proof, to check the words it was signed from');
+    console.error('       optional: --ots <sth.ots> (else the proof\'s own anchor_ots) and --bitcoin-header <height>:<80-byte header hex> to check the OpenTimestamps anchor offline');
     console.error('       --proof <proof.json> still works and forces proof mode.');
     process.exit(2);
   }
@@ -837,6 +995,7 @@ module.exports = {
   deriveTr, deriveCr, deriveAtt, deriveWs, deriveWn, deriveWl,
   base58btcEncode, base58btcDecode, verifyBytes, verifyContextSig, didKeyFromPublicJwk, buildKbPayload,
   leafHash, nodeHash, chainHash, GENESIS_CHAIN, merkleRoot, verifyInclusion, verifySth,
-  verifyCredentialProof, verifyProofSteps, verifyProof, verifyStatementSteps, runVector,
+  verifyOtsProof, sthOtsDigestHex, verifyCredentialProof, verifyProofSteps, verifyProof, verifyStatementSteps, runVector,
+  checkCheckpoint,
   SIG_CONTEXT, ATT_SIG_CONTEXT, CREDIT_SIG_CONTEXT, COUNTERSIG_CONTEXT, STH_CONTEXT, ORG_PUBLIC_JWK,
 };
