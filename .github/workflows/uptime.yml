@@ -1,0 +1,43 @@
+name: uptime
+
+# An outside check of eformogi.com, run by GitHub rather than by the host it
+# watches (the production alarm is a Vercel cron that mails through Resend, so
+# a Vercel outage silences its own alarm). Every ten minutes this job asks the
+# public health endpoint for a 200. When it fails, the workflow fails, and
+# GitHub mails the repository owner, which is the whole alarm. This public
+# repository's Actions minutes are free, so the check costs nothing.
+#
+# Nothing here reads a secret, writes to the repository, or touches the log.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask eformogi.com for a 200 (two tries, thirty seconds apart)
+        run: |
+          set -u
+          url="https://eformogi.com/api/health"
+          for attempt in 1 2; do
+            code=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 25 "$url" || echo "000")
+            echo "attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              head -c 400 /tmp/health.json; echo
+              exit 0
+            fi
+            [ "$attempt" = "1" ] && sleep 30
+          done
+          echo "eformogi.com/api/health did not answer 200 on two tries"
+          exit 1
