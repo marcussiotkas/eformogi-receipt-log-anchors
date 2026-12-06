@@ -1,0 +1,22 @@
+{
+  "id": "v25-att-derivation-cr-target-no-grade",
+  "chapter": "02",
+  "title": "att_ on a cr_ target with signed_grade absent (a Portrait evidence signature) derives with the grade canonicalized as null; relationship stays in the domain",
+  "check": "receipt_id",
+  "input": {
+    "kind": "att",
+    "attestation": {
+      "cr_receipt_id": "cr_0ad5487e3ca4",
+      "signer_name": "Dana Whitfield",
+      "signer_role": "Science teacher",
+      "signer_relationship": "Algebra II teacher 2025-26",
+      "statement": "Portrait evidence, critical thinker: the capstone water study.",
+      "signer_email": "D.Whitfield@Example.org"
+    }
+  },
+  "expect": {
+    "verdict": "pass",
+    "id": "att_ea43a539c234",
+    "sha256": "ea43a539c2346c6c53839e0f73a0082354b0618f19b31d7e08c10cb000bfeed8"
+  }
+}
