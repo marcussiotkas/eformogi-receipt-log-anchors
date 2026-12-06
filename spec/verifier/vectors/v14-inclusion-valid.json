@@ -1,0 +1,20 @@
+{
+  "id": "v14-inclusion-valid",
+  "chapter": "05",
+  "title": "inclusion proof for leaf 3 of a 7-leaf tree folds to the root (RFC 9162 verification)",
+  "check": "inclusion",
+  "input": {
+    "leaf_hash": "fd4e70c41af739253ec2f80750a8c51dc91cfa93ec0946deb596dadcd9d8c18a",
+    "leaf_index": 3,
+    "tree_size": 7,
+    "audit_path": [
+      "849b1d040968b041f3a1a2ce411434746891535dc2fa4940a035816a7cf483ce",
+      "b2caf63fd1fb7e6ae3d22403da42de36375df9c0e16b9260af87ae9fb959410e",
+      "1751548d764a9c37645a02115bc59ba2568a92e98135667287bf333c808ede08"
+    ],
+    "root_hash": "39767909e23a85ef91e11bfb54958e1c70be4a56abd9a7fb9cf6b346a9d8c5c8"
+  },
+  "expect": {
+    "verdict": "pass"
+  }
+}
