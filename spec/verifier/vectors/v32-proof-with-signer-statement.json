@@ -1,0 +1,81 @@
+{
+  "id": "v32-proof-with-signer-statement",
+  "chapter": "06",
+  "title": "an attestation proof that names a written statement by hash, checked with the statement file the holder handed over: the log, the signature over the hash, and the words all verify",
+  "check": "proof",
+  "input": {
+    "proof": {
+      "receipt_id": "att_601cd1289069",
+      "leaf_index": 0,
+      "tree_size": 1,
+      "leaf_payload": "{\"issued_at\":\"2026-11-18T21:30:00.000Z\",\"prefix\":\"att\",\"receipt_id\":\"att_601cd1289069\",\"sha256\":\"601cd1289069f77081bdf21d24117f86d78a16aa951f26bfdfbeee3be948b14c\"}",
+      "leaf_hash": "98f0ddc52f2ebaca50ce01b9ec2db02b2f603624b93b1ba8cc77785921044daf",
+      "audit_path": [],
+      "sth": {
+        "version": 1,
+        "log_id": "spec-vector-log",
+        "tree_size": 1,
+        "root_hash": "98f0ddc52f2ebaca50ce01b9ec2db02b2f603624b93b1ba8cc77785921044daf",
+        "timestamp": "2026-11-19T00:00:00.000Z",
+        "chain_hash": "60d4fcd85adb11ef8343913e0175dc46f76ec9f3c4fc7a677322f4d4f5af9eb2",
+        "key_id": "did:web:example.org#key-1",
+        "signature": "z5M1XfSgfdQ7EGe8NjchJN1yVfNGdbTsmceBRQquPnanPjZjP984vTFpVCtytzj5RsHR7CqoigGQMHPF1aPLdcgcD"
+      },
+      "signer_statement": {
+        "sha256": "92f54ea7c128b1ea7db47989efb65137451a60273faac5cba2f5b3b2b5dfacc8",
+        "sig": "zPrsXtLVdXqtSW1Tm4gokUHe4VJ6hbRqbYFS7NPtQZvzQHAK2PCxsNrLo1yoXtfzhHSKcUk34gxbJxWRnWv2GCn4",
+        "key_id": "did:key:z6MkmQq2AsC8N6oeimKHt9kbqQE2cmmyx6tWmXK6hf4FXxL4",
+        "alg": "Ed25519",
+        "context": "eformogi-credit-sig-v1:",
+        "public_jwk": {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "Z2JaAZTjsMccMW_v42JOIcCW2FIWtDB0FwUesflZ0f0"
+        },
+        "kb_receipt_id": "kb_0123456789ab",
+        "key_established_at": "2026-11-18T20:00:00.000Z",
+        "custody": "held_by_signer"
+      }
+    },
+    "public_jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "uyWhAiG3H6ERXBQkMgYs5E5ZqC1NfbqfN5s_3ifD7Jc"
+    },
+    "statement": {
+      "type": "eformogi-signed-statement",
+      "v": 1,
+      "statement": {
+        "v": 1,
+        "kind": "credit",
+        "for_name": "Dani",
+        "what": "Sorted and shelved donations every Saturday morning.",
+        "when": "September 2025 to June 2026",
+        "entry_kind": "volunteer",
+        "signer": {
+          "name": "Ana Ruiz",
+          "role": "Pantry coordinator",
+          "organization": null
+        },
+        "key_id": "did:key:z6MkmQq2AsC8N6oeimKHt9kbqQE2cmmyx6tWmXK6hf4FXxL4",
+        "written_at": "2026-11-18T21:00:00.000Z",
+        "nonce": "000102030405060708090a0b0c0d0e0f",
+        "hours": 112.5
+      },
+      "sha256": "92f54ea7c128b1ea7db47989efb65137451a60273faac5cba2f5b3b2b5dfacc8",
+      "sig": "zPrsXtLVdXqtSW1Tm4gokUHe4VJ6hbRqbYFS7NPtQZvzQHAK2PCxsNrLo1yoXtfzhHSKcUk34gxbJxWRnWv2GCn4",
+      "alg": "Ed25519",
+      "context": "eformogi-credit-sig-v1:",
+      "public_jwk": {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "Z2JaAZTjsMccMW_v42JOIcCW2FIWtDB0FwUesflZ0f0"
+      },
+      "kb_receipt_id": "kb_0123456789ab",
+      "key_established_at": "2026-11-18T20:00:00.000Z"
+    }
+  },
+  "expect": {
+    "verdict": "pass"
+  }
+}
