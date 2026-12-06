@@ -1,0 +1,21 @@
+{
+  "id": "v04-cr-derivation",
+  "chapter": "02",
+  "title": "cr_ id derives from {kind:course, student_name, course_title, term, grade, credits as posted string}",
+  "check": "receipt_id",
+  "input": {
+    "kind": "cr",
+    "course": {
+      "student_name": "Maya Chen",
+      "course_title": "Algebra II",
+      "term": "2025-26 · Year",
+      "grade": "A",
+      "credits": "1.0"
+    }
+  },
+  "expect": {
+    "verdict": "pass",
+    "id": "cr_0ad5487e3ca4",
+    "sha256": "0ad5487e3ca41a0994f917602b49e7ecf08e925077395605f3d7f33b1594eb10"
+  }
+}
