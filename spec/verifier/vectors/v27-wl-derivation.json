@@ -1,0 +1,21 @@
+{
+  "id": "v27-wl-derivation",
+  "chapter": "02",
+  "title": "wl_ id derives from {kind:wall, curator, person_id, created_at}; snapshot_sha256 is sha256 of the JSON-stringified pinned_ids array in curator order, not sorted",
+  "check": "receipt_id",
+  "input": {
+    "kind": "wl",
+    "wall": {
+      "curator": "kid",
+      "person_id": "p_demo",
+      "created_at": "2026-04-20T00:00:00.000Z",
+      "pinned_ids": ["ws_53071e72cd4a", "wn_e45fc1d88617"]
+    }
+  },
+  "expect": {
+    "verdict": "pass",
+    "id": "wl_889040b4d6e3",
+    "sha256": "889040b4d6e3c83a745f93734c94b127b8602f53feb7f0cab1dedb0dd6e2e703",
+    "snapshot_sha256": "f4cfd0fbae9ded10dce8e4149f0633446e0069387e6d82715b548cc3c6596c91"
+  }
+}
