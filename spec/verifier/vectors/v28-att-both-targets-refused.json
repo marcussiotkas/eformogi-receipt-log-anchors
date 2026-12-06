@@ -1,0 +1,21 @@
+{
+  "id": "v28-att-both-targets-refused",
+  "chapter": "03",
+  "title": "att_ with both ws_receipt_id and cr_receipt_id present is refused: exactly one target, never two",
+  "check": "receipt_id",
+  "input": {
+    "kind": "att",
+    "attestation": {
+      "ws_receipt_id": "ws_abc123def456",
+      "cr_receipt_id": "cr_0ad5487e3ca4",
+      "signer_name": "Sarah Kim",
+      "signer_role": "Lead robotics coach",
+      "signer_organization": "Lincoln High FRC Team 4012",
+      "statement": "Maya was our drive team lead for the 2026 season.",
+      "signer_email": "S.Kim@LincolnHS.org"
+    }
+  },
+  "expect": {
+    "verdict": "fail"
+  }
+}
