@@ -1,0 +1,43 @@
+{
+  "name": "eformogi-verify-offline",
+  "version": "0.1.0",
+  "description": "Offline verifier for The Record, protocol draft 0.1, and a one-call check for organizations: checks a receipt against the signed, publicly anchored receipt log with no account. No dependencies.",
+  "license": "Apache-2.0",
+  "author": "Eformogi, Inc.",
+  "homepage": "https://eformogi.com/spec/verifier",
+  "main": "index.js",
+  "bin": {
+    "verify-offline": "./verify-offline.js",
+    "eformogi-check": "./check.js"
+  },
+  "files": [
+    "index.js",
+    "verify-offline.js",
+    "check.js",
+    "run-vectors.sh",
+    "vectors/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "sh ./run-vectors.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "eformogi",
+    "witness-transcript",
+    "verifiable-credentials",
+    "transparency-log",
+    "merkle",
+    "ed25519",
+    "learner-record",
+    "homeschool",
+    "transcript",
+    "verification"
+  ]
+}
