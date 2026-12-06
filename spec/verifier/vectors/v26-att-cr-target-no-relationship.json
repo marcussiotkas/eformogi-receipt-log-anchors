@@ -1,0 +1,19 @@
+{
+  "id": "v26-att-cr-target-no-relationship",
+  "chapter": "03",
+  "title": "att_ on a cr_ target with signer_relationship absent is refused: a null grade is allowed (v25), a missing relationship is not",
+  "check": "receipt_id",
+  "input": {
+    "kind": "att",
+    "attestation": {
+      "cr_receipt_id": "cr_0ad5487e3ca4",
+      "signer_name": "Dana Whitfield",
+      "signer_role": "Science teacher",
+      "statement": "Portrait evidence, critical thinker: the capstone water study.",
+      "signer_email": "D.Whitfield@Example.org"
+    }
+  },
+  "expect": {
+    "verdict": "fail"
+  }
+}
