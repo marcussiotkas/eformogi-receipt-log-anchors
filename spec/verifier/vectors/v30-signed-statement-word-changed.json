@@ -1,0 +1,43 @@
+{
+  "id": "v30-signed-statement-word-changed",
+  "chapter": "03",
+  "title": "the v29 statement with one word of what the signer wrote changed: the hash moves and the signature no longer verifies",
+  "check": "signed_statement",
+  "input": {
+    "file": {
+      "type": "eformogi-signed-statement",
+      "v": 1,
+      "statement": {
+        "v": 1,
+        "kind": "credit",
+        "for_name": "Dani",
+        "what": "Sorted and shelved donations every Sunday morning.",
+        "when": "September 2025 to June 2026",
+        "entry_kind": "volunteer",
+        "signer": {
+          "name": "Ana Ruiz",
+          "role": "Pantry coordinator",
+          "organization": null
+        },
+        "key_id": "did:key:z6MkmQq2AsC8N6oeimKHt9kbqQE2cmmyx6tWmXK6hf4FXxL4",
+        "written_at": "2026-11-18T21:00:00.000Z",
+        "nonce": "000102030405060708090a0b0c0d0e0f",
+        "hours": 112.5
+      },
+      "sha256": "92f54ea7c128b1ea7db47989efb65137451a60273faac5cba2f5b3b2b5dfacc8",
+      "sig": "zPrsXtLVdXqtSW1Tm4gokUHe4VJ6hbRqbYFS7NPtQZvzQHAK2PCxsNrLo1yoXtfzhHSKcUk34gxbJxWRnWv2GCn4",
+      "alg": "Ed25519",
+      "context": "eformogi-credit-sig-v1:",
+      "public_jwk": {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "Z2JaAZTjsMccMW_v42JOIcCW2FIWtDB0FwUesflZ0f0"
+      },
+      "kb_receipt_id": "kb_0123456789ab",
+      "key_established_at": "2026-11-18T20:00:00.000Z"
+    }
+  },
+  "expect": {
+    "verdict": "fail"
+  }
+}
