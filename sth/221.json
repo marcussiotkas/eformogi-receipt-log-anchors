@@ -1,0 +1,10 @@
+{
+  "chain_hash": "ff1918e3f89e831bcf6829626db8ff9634e8875c81c86cdbd1c0d08585463c88",
+  "key_id": "did:web:eformogi.com#key-1",
+  "log_id": "eformogi-receipt-log-v1",
+  "root_hash": "ab0bdd019756a348e735d52215aca9d1541ef0b77abe3dec5e1b397f966911c5",
+  "timestamp": "2026-12-23T04:30:47.530Z",
+  "tree_size": 221,
+  "version": 1,
+  "signature": "zhpYii9Ti4hwmPP6CW7RNYRnP3MPPPbFRNv5H8PMRou72MPejqearcFna1Nm5iVp93W5qKQhmHQTtSEgCUh1BCS9"
+}
