@@ -81,7 +81,7 @@ Next sweep due on or about 2026-10-02 (`shared/redTeamCadence.js`, `LAST_SWEEP =
 | The operator can sign a receipt under a family's key | true: family signing keys are escrowed; every verify page says so |
 | The operator can silently rewrite the receipt log | detectable: the log is append-only at the database, self-audited daily, and its heads and leaves are anchored in third-party git history; an offline verifier catches a rewritten proof |
 | The operator can silently swap a family's key | detectable: key establishment is a public `kb_` receipt in the log; keys never self-heal |
-| The operator vouches for any witness | false: a signer's name, role, and relationship are self-declared and never validated. Witness identity levels 0 to 3 shipped on 2026-09-07 and say only how far the address was checked: 0 email, 1 a verified institutional domain or a recorded license lookup, 2 an identity document an admin checked, 3 established history, derived at read time from five prior co-signatures and never stored |
+| The operator vouches for any witness | false: a signer's name, role, and relationship are self-declared and never validated. Witness identity levels 0 to 3 shipped on 2026-09-07 and say only how far the address was checked: 0 email, 1 a verified institutional domain (a staff license lookup that also reached level 1 closed on 2026-12-30), 2 an identity document an admin checked, 3 established history, derived at read time from five prior co-signatures and never stored |
 | Any receiver accepts the Record | not claimed; the Record is verifiable, not accepted |
 
 ## 6. How to reproduce this report
