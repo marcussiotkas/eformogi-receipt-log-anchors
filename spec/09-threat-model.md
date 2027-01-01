@@ -36,7 +36,7 @@ Attestations are minted by a public endpoint by design (a witness must not need 
 | Rate limits: 10 attestations per minute per IP; disputes 3 per minute | built | `shared/rateLimiterDurable.js`, `tests/test-ratelimit-coverage.js` |
 | Organization countersignature timestamps the ceremony under its own context | built, flag-gated (`EFG_SIGNED_RECEIPTS`) | `shared/witnessCountersig.js` |
 | Dispute rail with durable record and human review; nothing public changes on filing | built | `api/dispute-attestation.js`, `tests/test-attestation-dispute.js` |
-| Mailbox proof (level 1), licensed-role lookups, identity verification, reputation | planned (W7) | chapter 03, section 3.9 |
+| School or organization mailbox proof (level 1), identity document check (level 2), history count (level 3); no license or registry lookup: that path closed 2026-12-30 | built (2026-09-07) | `api/publish-attestation.js`, `api/admin-witness-identity.js`, `api/_lib/witness-history.js`, `api/verify-receipt.js`, `tests/test-witness-identity.js`, chapter 03, section 3.9 |
 | Witness-initiated revocation of their own attestation | planned | chapter 03, section 3.7 |
 
 ## 9.4 Receipt forgery
